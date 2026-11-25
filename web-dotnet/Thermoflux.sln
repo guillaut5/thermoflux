@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{CDC7FD0B-8E87-42C0-8416-F4C29E90BFA1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Thermoflux.Web", "src\Thermoflux.Web\Thermoflux.Web.csproj", "{69D9B61C-D4FA-49EB-BD98-AD3A4713ABC5}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{3AB5D2BC-8210-4320-91A5-C7108C2A49F5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Thermoflux.Web.Tests", "tests\Thermoflux.Web.Tests\Thermoflux.Web.Tests.csproj", "{5E29356C-D127-4928-A443-717F6024C185}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{69D9B61C-D4FA-49EB-BD98-AD3A4713ABC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69D9B61C-D4FA-49EB-BD98-AD3A4713ABC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69D9B61C-D4FA-49EB-BD98-AD3A4713ABC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69D9B61C-D4FA-49EB-BD98-AD3A4713ABC5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5E29356C-D127-4928-A443-717F6024C185}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5E29356C-D127-4928-A443-717F6024C185}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5E29356C-D127-4928-A443-717F6024C185}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5E29356C-D127-4928-A443-717F6024C185}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{69D9B61C-D4FA-49EB-BD98-AD3A4713ABC5} = {CDC7FD0B-8E87-42C0-8416-F4C29E90BFA1}
+		{5E29356C-D127-4928-A443-717F6024C185} = {3AB5D2BC-8210-4320-91A5-C7108C2A49F5}
+	EndGlobalSection
+EndGlobal
