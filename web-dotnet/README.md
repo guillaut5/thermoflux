@@ -5,8 +5,13 @@ implémentations et à apprendre .NET. Elle lit la même base PostgreSQL, avec l
 mêmes variables d'environnement, et ne crée ni ne modifie aucune table
 (le schéma appartient à Alembic, dans `db/`).
 
-**État actuel (étape 1)** : seule la route `GET /health` existe.
-Les routes de login et `/api/dernieres` viendront aux étapes suivantes.
+**État actuel** :
+- `GET /health` : 200 si la base répond, sinon 503.
+- `POST /api/auth/login` : renvoie un jeton JWT (1 h) si l'identifiant et le mot de passe sont bons.
+- `GET /api/auth/validate` : renvoie le nom de l'utilisateur si le jeton `Authorization: Bearer ...` est valide.
+- Toutes les erreurs sortent en JSON au même format (`timestamp`, `status`, `error`, `message`, `path`).
+
+À venir : `/api/dernieres` (la requête `DISTINCT ON` et le statut des machines) et la page web.
 
 ## Structure
 
@@ -17,8 +22,15 @@ web-dotnet/
 ├── .dockerignore                         fichiers exclus du contexte de build Docker
 ├── src/Thermoflux.Web/                   le serveur
 │   ├── Thermoflux.Web.csproj             un module : dépendances et options (≈ le build.gradle d'un module)
-│   ├── Program.cs                        point d'entrée : configure l'appli et déclare les routes
-│   └── Settings.cs                       lit les variables d'environnement
+│   ├── Program.cs                        point d'entrée : services, pipeline HTTP, routes
+│   ├── Settings.cs                       lit les variables d'environnement
+│   ├── Auth/
+│   │   ├── AuthController.cs             /api/auth/login et /validate (≈ AuthController.java)
+│   │   ├── JwtTokenService.cs            crée les jetons et fournit les règles de vérification
+│   │   └── ScryptPasswordHasher.cs       vérifie le hash scrypt du .env (même format que le Python)
+│   └── Errors/
+│       ├── ApiExceptionHandler.cs        exception -> réponse JSON (≈ @RestControllerAdvice)
+│       └── ApiError.cs                   le format JSON commun des erreurs
 └── tests/Thermoflux.Web.Tests/           tests xUnit (≈ JUnit ; son propre .csproj, comme un module de test)
 ```
 
@@ -58,6 +70,36 @@ Un **paquet NuGet** est une dépendance.
   Plusieurs SDK peuvent cohabiter sur la machine ; `dotnet --list-sdks` les liste.
 - Docker, pour construire l'image et lancer PostgreSQL.
 
+Pour comparer avec Spring Boot et Gradle : voir
+[EQUIVALENCES-SPRINGBOOT.md](EQUIVALENCES-SPRINGBOOT.md).
+Pour comprendre les environnements .NET par des exercices à la main : voir
+[PARCOURS-DOTNET.md](PARCOURS-DOTNET.md).
+
+## 0. Récupérer le code dans le clone
+
+Le code s'écrit dans la copie de dev, et se compile dans le clone de test
+(`C:\tmp\thermoflux`). Il n'arrive dans le clone qu'après un commit et un push.
+
+```powershell
+# 1. Dans la copie de dev : commit et push (si ce n'est pas déjà fait)
+cd C:\Users\guill\Documents\01-Dev\perso2\Git\thermoflux
+git status
+git add web-dotnet .gitignore
+git commit -m "web-dotnet : serveur C#, login JWT, gestion d'erreurs"
+git push
+
+# 2. Dans le clone : récupérer le code
+cd C:\tmp\thermoflux
+git pull
+cd web-dotnet
+dotnet --version          # doit afficher 8.x
+```
+
+Si `git pull` ne ramène pas `web-dotnet/`, c'est que le push n'a pas eu lieu.
+Les commandes suivantes se lancent depuis `C:\tmp\thermoflux\web-dotnet`.
+Les dossiers `bin/` et `obj/` n'existent pas dans le clone : ils sont créés
+par la compilation (et ignorés par Git).
+
 ## 1. Compiler et tester à la main
 
 Toutes les commandes se lancent depuis le dossier `web-dotnet/`.
@@ -70,6 +112,33 @@ dotnet test                     # compile puis lance les tests xUnit
 
 `dotnet build` et `dotnet test` font déjà un `restore` si besoin : la commande
 séparée sert surtout à comprendre ce qui se passe.
+
+Les tests n'ont besoin ni de Docker ni de base de données : les tests HTTP
+démarrent le serveur en mémoire. Pour voir le détail de chaque test :
+
+```powershell
+dotnet test --logger "console;verbosity=normal"
+```
+
+### Produire ce qu'on déploie (l'équivalent de `gradle bootJar`)
+
+```powershell
+dotnet publish src/Thermoflux.Web -c Release -o publish
+dir publish                       # Thermoflux.Web.dll + les dll des paquets (Npgsql, JwtBearer, ...)
+```
+
+`-c Release` compile en mode optimisé (le mode par défaut est `Debug`).
+`publish/` est un **dossier** et non un fichier unique comme le jar de Spring Boot :
+il se lance avec `dotnet publish/Thermoflux.Web.dll` (mêmes variables
+d'environnement que dans la section 2). C'est exactement ce que fait l'étape
+« build » du Dockerfile, dans le conteneur.
+
+Pour repartir de zéro si quelque chose se comporte bizarrement :
+
+```powershell
+dotnet clean
+Remove-Item -Recurse -Force src/Thermoflux.Web/bin, src/Thermoflux.Web/obj, tests/Thermoflux.Web.Tests/bin, tests/Thermoflux.Web.Tests/obj, publish -ErrorAction SilentlyContinue
+```
 
 ## 2. Lancer le serveur sur ta machine (sans Docker)
 
@@ -100,6 +169,8 @@ curl http://127.0.0.1:8001/health
 terminal courant.
 
 ## 3. Construire l'image Docker
+
+Depuis `C:\tmp\thermoflux` (la racine du clone) :
 
 ```powershell
 docker build -t thermoflux-web-dotnet web-dotnet
